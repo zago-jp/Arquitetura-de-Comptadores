@@ -1,0 +1,55 @@
+name: Simular o HEX no emulsiV
+on:
+  push:
+    branches: [validacao/simulador]
+permissions:
+  contents: read
+jobs:
+  simulador:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ESEO-Tech/emulsiV
+          ref: e880dd008c982e8c2b552b7321eade74de762ba1
+          path: emulsiV
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Carregar o HEX e observar o bitmap no navegador
+        shell: bash
+        run: |
+          npm install --prefix emulsiV --ignore-scripts --omit=dev
+          python -m http.server 8180 --bind 127.0.0.1 --directory emulsiV > "$RUNNER_TEMP/simulador.log" 2>&1 &
+          npm install --prefix "$RUNNER_TEMP/simulacao" playwright
+          "$RUNNER_TEMP/simulacao/node_modules/.bin/playwright" install chromium
+          cat > "$RUNNER_TEMP/simulacao/teste.cjs" <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const navegador = await chromium.launch();
+            try {
+              const pagina = await navegador.newPage({ viewport: { width: 1250, height: 900 } });
+              await pagina.goto('http://localhost:8180');
+              await pagina.locator('#hex-input').setInputFiles('arquitetura2025/joguinho/jogo.hex');
+              await pagina.locator('#animate-cb').uncheck();
+              await pagina.locator('#run-btn').click();
+              await pagina.waitForFunction(() => {
+                const c = document.querySelector('#bitmap-output');
+                const dados = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                for (let i=0;i<dados.length;i+=4) {
+                  if (dados[i]>170 && dados[i+1]<80 && dados[i+2]<80) return true;
+                }
+                return false;
+              }, null, {timeout: 60000});
+              const bitmap = pagina.locator('#bitmap-output');
+              await bitmap.scrollIntoViewIfNeeded();
+              await bitmap.locator('..').screenshot({path:'/tmp/jogo.jpg',type:'jpeg',quality:90});
+            } finally { await navegador.close(); }
+          })().catch(e => { console.error(e.message); process.exitCode=1; });
+          JS
+          node "$RUNNER_TEMP/simulacao/teste.cjs"
+          echo INICIO_IMAGEM_jogo
+          base64 -w 120 /tmp/jogo.jpg
+          echo FIM_IMAGEM_jogo
