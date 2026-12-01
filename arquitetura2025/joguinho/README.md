@@ -1,37 +1,17 @@
-# Compilação para Emulsiv
+# Jogo de labirinto em RISC-V
 
-Para compilar o seu código assembly para o Emulsiv, você precisará de um compilador RISC-V. Para este trabalho utilizaremos o `riscv64-unknown-elf-gcc`.
+## Jogar no emulsiV
 
+1. Baixe [jogo.hex](jogo.hex) pelo botão **Download raw file** do GitHub. Abra o [simulador emulsiV](https://eseo-tech.github.io/emulsiV/).
+2. Abra o arquivo HEX pelo botão de pasta do simulador e clique em **Run**. Com a animação desativada, o mapa aparece mais rapidamente em **Bitmap output**.
+3. Use a entrada de teclado do simulador e pressione `w`, `a`, `s` e `d` minúsculos. Conduza o ponto vermelho da borda esquerda até a saída na direita. Um passo fora do caminho encerra a rodada.
 
-### 1. Instale o compilador no Linux
+![Mapa carregado do HEX, com a posição inicial em vermelho](jogo-emulsiv.jpg)
 
+Em [jogo.s](jogo.s), `read_input` lê o teclado. `update_game` calcula a próxima posição, verifica se ela pertence ao caminho e atualiza a pontuação. Na saída, o jogo escreve `VICTORY! SCORE:` e os pontos na saída de texto. Uma colisão produz `GAME OVER! SCORE:`.
 
-```bash
-sudo apt install gcc-riscv64-unknown-elf
-```
+## Recompilar
 
-### 2. Escreva o seu código assembly
+O [Makefile](Makefile) usa GNU Make, o compilador `riscv64-unknown-elf-gcc` e o utilitário `riscv64-unknown-elf-objcopy`. No terminal que fornece essas ferramentas, execute `make` nesta pasta. O linker usa [emulsiv.ld](emulsiv.ld) e [startup.s](startup.s). O resultado é um arquivo Intel HEX com registros de endereço e dados, pronto para carregar no simulador.
 
-O seu código deve estar no arquivo `jogo.s`  sob o rótulo `main`. 
-
-Use um editor de texto de sua preferência para editar o arquivo `jogo.s` (como o VS Code).
-
-### 3. Compile o código assembly para o formato HEX
-
-Para gerar o código HEX para o Emulsiv basta digitar o comando abaixo no terminal e dentro do diretório onde está o arquivo `jogo.s`:  
-
-```bash
-make 
-```
-
-👉 O arquivo `jogo.s` deve estar no mesmo diretório que os arquivos  `Makefile`, `emulsiv.ld` e `startup.s`.
-
-### 4. Como executar o código
-
-O arquivo gerado será `jogo.hex`. Você pode carregá-lo no Emulsiv para testar e executar o seu código.
-
----
-
-O que é o formato HEX?
-
-É um formato de arquivo de texto que representa dados binários em uma forma legível para humanos. Cada linha do arquivo contém um número de 32 bits em hexadecimal.
+[Documentação do emulsiV em português](https://eseo-tech.github.io/emulsiV/doc/pt_BR/)
